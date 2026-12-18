@@ -114,8 +114,17 @@ def talking_block():
 # ---- what to emit: (template path, target path relative to the repo, executable) ----
 tdir = os.path.join(kit, "templates")
 state_file = values.get("STATE_FILE") if isinstance(values.get("STATE_FILE"), str) else ""
-if not state_file:
-    die(["STATE_FILE must be set (the build state file, e.g. PROGRESS.md)"])
+# This name also appears in JSON, shell commands and hook patterns.
+reserved = {"claude.md", "agents.md", "readme.md", "prd.md", "stack.md", "frontend.md",
+            "design.md", "plan.md", "owner_brief.md", "setup_progress.md", "open_questions.md",
+            "plan_lint.md", "harness_doctor.md"}
+reserved.update(str(values.get(k, "")).casefold() for k in ("PLAN", "DESIGN"))
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*[.]md", state_file) or state_file.casefold() in reserved:
+    die(["STATE_FILE must be a distinct root Markdown filename such as PROGRESS.md"])
+if not isinstance(values.get("CHECK_COMMAND"), str) or not truthy("CHECK_COMMAND"):
+    die(["CHECK_COMMAND must be a non-empty command"])
+if tier == "orchestrated" and not re.fullmatch(r"[1-9][0-9]*", str(values.get("MAX_PARALLEL"))):
+    die(["MAX_PARALLEL must be a positive integer string"])
 
 manifest = open(os.path.join(tdir, tier, "MANIFEST.md")).read()
 files_sec = re.search(r"^## Files\n(.*?)(?=^## |\Z)", manifest, re.S | re.M)
@@ -214,6 +223,25 @@ for src, _, sub, _ in plan:
         raw = open(src).read()
         used.update(re.findall(r"\{\{(?:#IF )?(" + NAME + r")\}\}", raw))
 
+# Inspect the complete output set before writing. Never follow existing links
+# below the requested root or overwrite another file through a hard link.
+for _, rel, _, _ in plan:
+    dst = target
+    for part in rel.split("/"):
+        dst = os.path.join(dst, part)
+        if os.path.islink(dst):
+            errors.append(f"refusing symbolic link in output path: {dst}")
+            break
+        if not os.path.exists(dst):
+            break
+        if dst == os.path.join(target, rel):
+            if not os.path.isfile(dst) or os.stat(dst).st_nlink > 1:
+                errors.append(f"expected a regular unshared file: {dst}")
+        elif not os.path.isdir(dst):
+            errors.append(f"expected a directory: {dst}")
+if errors:
+    die(errors)
+
 stage = tempfile.mkdtemp(prefix="forge-")
 written = []
 try:
@@ -227,6 +255,11 @@ try:
                     left = sorted(set(re.findall(r"\{\{[#/]?(?:IF )?(" + NAME + r")?", line)) - {""})
                     errors.append(f"{rel_out}:{n}: unfilled placeholder{'s' if len(left) != 1 else ''} "
                                   f"{', '.join(left) if left else line.strip()[:80]}")
+            if rel_out == ".claude/settings.json":
+                try:
+                    json.loads(text)
+                except ValueError as exc:
+                    errors.append(f"{rel_out}: invalid JSON: {exc}")
             with open(out, "w") as fh:
                 fh.write(text)
         else:

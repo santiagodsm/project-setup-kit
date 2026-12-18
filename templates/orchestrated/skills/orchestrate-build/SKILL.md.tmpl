@@ -34,18 +34,11 @@ You are the **orchestrator**, and you have full tools on purpose. The dominant c
 2. **Read the core of the contract yourself: `{{DESIGN}}` §1, {{GLOSSARY_SECTION}} (glossary), §5 (invariants), §10 and §11 (open register), each with its `> AMENDED` blocks, plus `{{PLAN}}` → `## Dispatch units`.** Not the whole document: after a compaction Claude Code brings a large file back as a path only, so a whole-design read does not last.
    **Just before writing each brief, read the sections that brief cites** (in `{{DESIGN}}`, PRD.md, STACK.md, FRONTEND.md if present). Your brief comes from that fresh reading, never from a summary.
 3. Read `{{STATE_FILE}}` → Decisions & deviations and Escalations & rulings — entries there beat the design text you just read.
-4. Resume from NEXT ACTION.
+4. Reconcile in-flight units below, then resume from NEXT ACTION.
 
 **After a compaction** the SessionStart hook in `.claude/settings.json` prints one line telling you to re-read `CLAUDE.md` and `{{STATE_FILE}}` (the deterministic backstop, KD-020). Treat it as a session start: steps 1 to 4. The summary does not hold the design; step 2 and the just-in-time reads before each brief do.
 
-A `wip` unit whose tree has not moved in 10 minutes is dead: apply Dispatch mechanics → Liveness.
-
-**In-flight units.** Before resuming from NEXT ACTION, check every `wip` row in `{{STATE_FILE}}` → Dispatch units:
-
-- See what it left in git: `git log --oneline -3 -- <unit tree>`, or `git log --oneline -3 <unit branch> -- <unit tree>` when the row names a branch (a worktree unit commits on its own branch).
-- In a new session, a task ID in the Dispatched column is from a previous session and cannot be running. Re-dispatch the unit with the brief prefix "A previous agent started this unit; its commits are on the tree; finish what is there, do not redo it", and write the new time and task ID in the row.
-- After a compaction in the same session, the task ID is from this session and the agent may still be running; collect its return as usual.
-- Never mark a `wip` row `done`, `partial` or `blocked` without a recorded return, whatever the git log shows.
+**In-flight units.** Before acting on NEXT ACTION, apply Dispatch mechanics → Recovery to every `wip` row, including after compaction. Keep the original task ID, agent ID, branch and worktree path when available. A missing ID can mean the session ended between launch and recording.
 
 ## Dispatch units, not stories
 
@@ -71,7 +64,7 @@ You write each brief yourself, from your own reading of the contract. It opens b
 
 **The brief carries your synthesis and pointers — never the contents of files on disk.** Cite paths and sections; pasting what a path could carry bloats the dispatch and goes stale the moment the file changes.
 
-**Every brief says, verbatim:** "Commit after every story whose tests pass, before starting the next story. A unit that has been running 10 minutes with no commit is doing it wrong." A killed agent then leaves its finished stories in git.
+**Every brief says, verbatim:** "Commit after every story whose tests pass, before starting the next story." A killed agent then leaves its finished stories in git.
 
 **Brief budget: under 6,000 characters.** Cite design sections by number and line range; never restate design text.
 
@@ -79,8 +72,11 @@ You write each brief yourself, from your own reading of the contract. It opens b
 
 - Every unit is a **general-purpose subagent** with **no model override**: units inherit the session model.
 - **A unit dispatched alone is dispatched synchronously**: one Agent call with `run_in_background: false` written out (leave the field out and Claude Code may run the agent in the background anyway), that returns the report. If the call comes back with "Async agent launched", the dispatch went to the background: wait for its result before doing anything else and before ending your turn. That covers U0, any unit that is the only `todo` whose dependencies are done, and every follow-up dispatch.
-- **Only two or more units dispatched together go in the background** (`run_in_background: true`), and you collect every one of them before your turn ends. **Never end a turn with a unit in flight:** in an unattended run Claude Code stops background agents 10 minutes after the turn ends, and their uncommitted work is lost. If this session has no tool that collects a background result, dispatch the group as one synchronous Agent call per unit, all in the same message.
-- **Liveness: a `wip` unit whose tree has not changed in 10 minutes is dead.** Check its owned tree (or its worktree) with `git status` and file mtimes. Re-dispatch it with the brief prefix "A previous agent started this unit; its commits are on the tree; finish what is there, do not redo it", and update its row.
+- **Only two or more units dispatched together go in the background** (`run_in_background: true`). Collect every return before your turn ends. If the runtime cannot wait for results or isolate concurrent writes, run one unit at a time and wait for each report. If a requested synchronous call launches in the background, track that launch, never issue a duplicate.
+- **Recovery: confirm the original worker has stopped before assigning another writer.** A quiet tree, an old task ID or a new session does not establish that. Inspect runtime status and any returned report first. Check `git worktree list`, then status and history in the recorded checkout.
+  - Running: wait for its result. Returned: record the report, including partial work. Respect user cancellation.
+  - Unknown: keep `wip`, record the uncertainty in NEXT ACTION and request confirmation. Do not retry, merge, clean up or advance the join.
+  - Confirmed stopped without a usable return: record evidence and preserve the checkout. Prefer resuming the original agent by agent ID if supported. Wait for its report even if resume runs in the background. Otherwise assign one replacement in the verified original checkout with the remaining scope and prior commits. If the checkout is uncertain or resumption status is ambiguous, stop and ask. Record the new attempt before proceeding.
 - **Parallelism on file-tree disjointness only.** Two units run together only when their owned trees do not overlap — no exceptions, no optimism. Cap **{{MAX_PARALLEL}}** concurrent units. {{DB_PARALLEL_RULE}}
 - **A unit that runs alongside another gets its own worktree:** dispatch it with `isolation: "worktree"`. It works in its own checkout on its own branch, started from the build branch (`worktree.baseRef: "head"` in `.claude/settings.json`), so it cannot write into the main tree or a neighbour's. U0 and any unit dispatched alone stay in the main tree. The brief tells a worktree unit to run `{{INSTALL_COMMAND}}` first, commit on its branch, and report the branch name.
 - Mark a unit `wip` in `{{STATE_FILE}}`, put the time in its Dispatched column, and write the file **before** dispatching it. As soon as the dispatch gives you the agent task ID, add `task:<id>` to that column.
@@ -92,7 +88,7 @@ You write each brief yourself, from your own reading of the contract. It opens b
 A join is a unit or parallel batch completing. In order:
 
 1. **Drain.** Nothing `wip`. A gate run while agents are still writing describes a state that never existed, and the dangerous direction is a false green.
-2. **Record every return** in `{{STATE_FILE}}`: status, commits, what was left partial or unverified, decisions to the ledger. Update its Build metrics counts too. Then **merge each returned worktree branch** into `{{BRANCH}}` (`git merge --no-ff <branch>`) before anything below runs, and remove its worktree (`git worktree remove <path>`, then delete the branch). Owned trees are disjoint by construction, so a merge conflict means two units wrote the same file: it is a BLOCKER for the join; record it in the join's row and resolve it before step 4.
+2. **Record every return** in `{{STATE_FILE}}`: status, commits, unverified work, decisions and Build metrics. For each returned worktree, verify the branch, reported commits and clean status. Pause on dirty or unexpected changes. Merge into `{{BRANCH}}` with `git merge --no-ff <branch>`. On conflict stop the join and preserve both branches. Only after verifying the returned tip is in HEAD and the checkout is clean, remove that worktree and delete its merged branch with `git branch -d`.
 3. **Interrogate the reports.** For each landed unit, ask its report: **which invariants have executable proof, and which are only argued in comments?** Anything argued-only that is load-bearing gets a test in the follow-up or the next unit's brief.
 4. **Mutation-test the 2–3 load-bearing assertions** of the join — flip the guard, confirm the tests go red, restore. A test nobody has tried to break is a test nobody has verified. You have Bash; this costs minutes.
 5. **Run the full gate yourself:** `{{CHECK_COMMAND}}`. Green baseline is law — zero failures, no "pre-existing" or "environmental" excuses: fix the red, dispatch the fix, or mark the unit `blocked` with the red test named. The only acceptable non-green test is one legitimately skip-gated on a genuinely unavailable resource.{{#IF MIGRATION_TOOL}} If the join touched the schema, cycle migrations: `{{MIGRATION_UP}}` → `{{MIGRATION_DOWN}}` → `{{MIGRATION_UP}}`.{{/IF}}
@@ -177,7 +173,7 @@ That is the entire list, on purpose. Only the third is a context signal; the fir
 1. **Read the contract's core yourself at session start, and each brief's cited sections just before writing it.** A brief written from a summary, yours or anyone's, is a brief that cannot carry traps.
 2. **Green baseline is law at every join.** Zero failures; a red is fixed or `blocked`, never excused.
 3. **U0 first, and the skeleton re-verified at every join.**
-4. **File-tree disjointness or serialize, no optimism.** Cap {{MAX_PARALLEL}}; a lone unit is dispatched synchronously, a group in the background and collected before the turn ends; no turn ends with a unit in flight; drain before joins, gates, and handoffs.
+4. **File-tree disjointness or serialize, no optimism.** Cap {{MAX_PARALLEL}}; a lone unit is dispatched synchronously, a group in the background and collected before the turn ends; drain before joins, gates, and handoffs. Unknown worker status is a blocker under Recovery.
 5. **A launch is not a result.** Status changes come from recorded returns only.
 6. **`{{STATE_FILE}}` has one writer: you.** Written before every dispatch and after every return; `partial` used honestly.
 7. **Rule on escalations in one message with a citation, and amend `{{DESIGN}}` — never let an agent quietly resolve a contradiction, and never bounce one the contract can answer.**

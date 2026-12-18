@@ -42,7 +42,7 @@ Status only here — member stories, trees, deps, and ACs live in `{{PLAN}}` →
 | U1 | <title> | todo | | | |
 | U2 | <title> | todo | | | e.g. `partial`: <exactly what is owed, from the unit's return> |
 
-`Dispatched` is filled for `wip` rows only: `<ISO time> task:<agent task id>`, plus `branch:<name>` for a unit running in its own worktree. The orchestrator writes the time when it marks the row `wip` and adds the task ID as soon as the dispatch gives one. It is blank for every other status.
+`Dispatched` is filled for `wip` rows only: `<ISO time> task:<agent task id>`, plus `agent:<id>` for resume and `branch:<name> path:<worktree>` when available. Preserve attempt history in the Session log before replacing an ID. The orchestrator writes the time when it marks the row `wip` and adds the task ID as soon as the dispatch gives one. It is blank for every other status.
 
 **Joins:** J1 after <U0>: <GREEN <date> / RED: why / not yet run> · review: `{{REVIEWS_DIR}}join-review-J1.md`, <n> findings, <fixed how>{{#IF AUDIT_COMMAND}} · audit: <clean / the high findings / not run, lockfile unchanged>{{/IF}}.
 

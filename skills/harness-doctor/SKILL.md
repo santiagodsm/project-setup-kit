@@ -61,7 +61,7 @@ Each is grounded in a defect class that has actually shipped in a real harness. 
 
 1. an unresolved placeholder (check 0);
 2. a hook that `.claude/settings.json` wires but that is missing or not executable, or a `settings.json` that does not parse;
-3. two writers of the state file;
+3. two writers of the state file or a dispatch rule that can assign two workers to one checkout;
 4. a skill the tier needs that is absent (a tier-core skill, `notify.sh`, a skill the procedure dispatches or invokes);
 5. a gate the manifest says `yes` to that was not emitted.
 
@@ -177,7 +177,7 @@ Whatever the harness claims about itself, verify mechanically:
   - Harness permits **concurrent unit agents**, but there is no per-worker DB isolation and units touch the DB → **BLOCKER.** Concurrent suites corrupt each other and produce flaky verdicts.
   - The DB-parallel rule resolved to something vague, or paraphrased rather than one of the canonical sentences → **MAJOR.** An agent reading a hedge takes the permissive reading.
   - Concurrency is keyed on **file-tree disjointness**, so the dispatch units must declare owned trees. Units in `PLAN.md`'s table without file trees, while the orchestrator gates co-dispatch on disjointness → **BLOCKER** — it will either serialize everything or guess.
-  - **Dispatch mode** → **BLOCKER** when `orchestrate-build` lacks any of these three: a lone unit (U0, the only eligible `todo`, a follow-up) is dispatched synchronously; two or more units dispatched together go in the background and are collected before the orchestrator's turn ends; no turn ends with a unit in flight. Without the first, a lone unit waits on a wake-up that an unattended run never delivers; without the second and third, Claude Code stops the background units 10 minutes after the turn ends and their uncommitted work is lost. Grep for each instruction; a missing one, or a wake-up or "end the turn to wait" fallback, is the finding.
+  - **Dispatch mode** → **BLOCKER** if a lone unit lacks a synchronous request, parallel units lack worktree isolation or collection before the turn ends, or a join can proceed with units in flight. Check that recovery requires evidence the worker stopped. Retrying on elapsed time or a session change alone can create two writers. Unknown status must preserve the checkout and pause the join.
   - A join described **without a drain precondition** (no unit left `wip`) → **MAJOR.** The dangerous direction is a false GREEN closing a join on unfinished work.
   - Anything treats a **dispatch as a completion** — marking a unit `done` from a launch rather than a return → **BLOCKER.** Under background dispatch that records outcomes that never happened.
 

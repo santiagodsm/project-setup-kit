@@ -43,7 +43,7 @@ The generated harness dispatches **up to 3 units concurrently**. Serial is what 
 
 Two units run together when four things hold: **no dependency edge · disjoint owned file trees · at most one migration-authoring unit in flight · concurrent test suites can't see each other.** The trees are declared per unit in `PLAN.md`'s dispatch-unit table, so disjointness is decided at planning time, not discovered mid-build. Fail a condition and that unit waits while the rest keep going.
 
-**The mechanism ships with the policy.** Units that run together are dispatched in the background, each in its own git worktree, so "up to 3 at once" really runs three at once; the orchestrator collects every one before its turn ends, because an unattended run stops background agents 10 minutes after the turn ends. A unit that runs alone is dispatched synchronously: the call returns with the unit's report, so nothing has to wait or wake up. A unit whose files have not changed in 10 minutes is treated as dead and dispatched again to finish what is there, and every unit commits after each story, so a killed unit leaves its finished work in git. Two rules come with it: **a launch confirmation is not a result** (a unit is done when its return is recorded), and **gates and handoffs drain first** (a full-suite run against a tree agents are still writing to describes a state that never existed). `setup-project`'s own chain follows the same rule: its steps feed each other, so each runs alone and synchronously.
+**One writer per unit.** A lone unit runs synchronously when supported. Parallel units get separate git worktrees. The orchestrator waits for reports before checking the combined build. A worker can be running tests without changing files. If its status is unknown, preserve its checkout and pause the join. Resume or replace it only after confirming it stopped.
 
 **None of this is configured, it's derived.** `stack-decide` requires a test-isolation decision, `scaffold` builds it as a hard gate, and `harness-forge` emits the concurrency the result actually supports — the same way it emits only the gates the stack can run. If isolation is missing, the harness says so *in a sentence that calls itself a defect*, because a build that quietly serializes is one nobody ever fixes: the cost is invisible and permanent, and each session assumes the last one had a reason.
 
@@ -113,6 +113,13 @@ Not a style preference. A question that can't be answered in four seconds gets n
 **Delivery never fails a build.** `notify.sh` exits 0 whether or not the message arrived; a notification that can halt a run stops it for a reason unrelated to the code. `selftest` is the one mode that fails loudly, and `harness-doctor` check 12 verifies the wiring is real rather than assuming it.
 
 ---
+
+## Testing the generator
+
+Run `python3 -B tests/test_forge.py -v` from the kit root with Git, Bash and Python 3.
+The suite generates disposable projects for both tiers, exercises the write and commit
+hooks, and checks rejection of invalid inputs. It checks the text of recovery instructions.
+Only a live Claude Code build can test how an agent follows them.
 
 ## Design notes
 
