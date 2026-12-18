@@ -24,7 +24,7 @@ You are the builder. There is no orchestrator, no scoper, no reviewer, and no ga
 
 ## Be clear about what you gave up
 
-This tier has **one** role where the larger tiers have four. That was a deliberate trade: at this size (< ~15 stories) the coordination overhead of scoper → engineer → reviewer costs more than it returns. But the trade is not free, and pretending otherwise is how a small build quietly rots.
+One builder owns implementation and verification.
 
 **The thing you gave up is independent review. You are judging your own work.**
 
@@ -40,7 +40,7 @@ You cannot fix that with resolve. You fix it mechanically:
 
 **If any of these fires, the tier was chosen wrong:**
 
-- the build passes **~15 stories**, or
+- the work requires coordination across independent writers, or
 - you find yourself wanting a gate — an independent review, a regression run at a boundary, a composite look across several stories, or
 - the `Decisions & deviations` ledger has grown enough that you no longer trust `{{DESIGN}}`.
 
@@ -109,7 +109,7 @@ Run continuously. Do not wait for the user to trigger each story.
    - Add the session-log line (with today's ISO date, from `date -I`).
    - Add any decision or deviation — **one concrete line, and never delete one later.**
    - Set `NEXT ACTION` to the next eligible story and say why it is next.
-   - Update the counts. **If the story count has passed ~15, say so and raise the upgrade trigger.**
+   - Update the counts for progress reporting.
    - **Report to the user** in the shape under "Reporting to the user".
 10. **Loop to 2.** Do not wait to be asked for the next story.
 
@@ -179,4 +179,4 @@ No story caps. No session caps. No "this feels like a natural stopping point." E
 5. **Never delete a line from `Decisions & deviations`.** It is the only record that the design has been superseded.
 6. **Never guess on a reserved decision; never skip a blocked story.**
 7. **Stop only for: backlog complete, genuine blocker, or the context system-reminder. There is no story quota.** A compacted conversation is not a stop: re-read `CLAUDE.md` and `{{STATE_FILE}}`, continue from NEXT ACTION.
-8. **At ~15 stories, or the first time you want a gate: say so, and recommend regenerating at `orchestrated`.** Do not bolt one on.
+8. **Reassess when verification or coordination needs change.** Recommend `orchestrated` for required independent review or specialized gates.

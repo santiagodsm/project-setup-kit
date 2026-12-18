@@ -127,6 +127,8 @@ Tier: <from PRD.md's TIER marker>
 | perf-profiling            | **no** | yes/no | the PRD's daily loop names a speed the user would notice, with a number (see below) |
 | release-runbook           | **no** | yes | a deploy target exists |
 
+**Keep the six rows and column order above.** Use a plain `Tier: small` or `Tier: orchestrated` line. Resolve every cell to yes or no. Use no for unsupported gates. Append custom gates using lowercase skill names.
+
 **Two values:**
 
 - **`yes`** → `harness-forge` emits the gate as its own skill file; the generated orchestrator invokes it at join points when the gate's trigger tree changed.
@@ -153,7 +155,7 @@ What this project does NOT use, and why. Stops later agents adding it back.
 - [ ] Every ADR names a **real** rejected alternative with a real cost. A strawman means the decision wasn't real.
 - [ ] The check command is self-contained-green, with its preconditions automated.
 - [ ] Test isolation decided **now**.
-- [ ] Every gate in the manifest can actually run against this stack. Cut the ones that can't — generosity here is the failure.
+- [ ] Every gate in the manifest can actually run against this stack. Mark unsupported gates no — generosity here is the failure.
 - [ ] No reserved OQ was quietly resolved.
 - [ ] "Not chosen, deliberately" is populated.
 

@@ -55,7 +55,7 @@ So, for every gate: in the manifest? in the harness? Both, or neither. Any misma
 
 ## The fifteen checks
 
-Each is grounded in a defect class that has actually shipped in a real harness. Run all fifteen.
+Cover all fifteen checks. During setup accept the successful final verifier output for the current files as evidence of tier consistency, selected skill presence, executable hooks, shell syntax and required hook wiring. Skip duplicate commands for those facts. Inspect the actual commands, permissions, behavioral coverage, conflicts and any custom files. For a standalone audit without current verifier evidence run the full checks below.
 
 **BLOCKER is narrow on purpose: it means the next build session would break.** Exactly these:
 

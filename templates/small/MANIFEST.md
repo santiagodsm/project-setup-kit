@@ -2,7 +2,7 @@
 
 **Not a subtraction from `orchestrated`.** `small` is a genuinely different shape — **one role, one loop, one skill** — and it is written to be honest about what that costs rather than to look like a shrunken version of something bigger.
 
-**For:** < ~15 stories (KD-002). Weekend and side projects.
+**For:** One builder can verify the work with executable checks.
 
 **The rationale (KD-002):** a heavyweight harness on a small project gets bypassed, and **a bypassed harness is worse than none — it lies about what is being checked.** So this tier does not pretend to have gates it cannot afford to run. It keeps the four things that cost nothing and whose absence is what actually kills small projects, and it says plainly what it gave up.
 
@@ -13,12 +13,12 @@
 | File | What it is | Placeholders used |
 |---|---|---|
 | `CLAUDE.md.tmpl` | The operating manual, under 50 lines once forged, **only what every agent needs on every prompt; the process lives in `build-loop` (KD-021).** Tier line ("invoke `build-loop`; it holds the process", no tiebreak) · one line pointing to `build-loop` → Talking to the user · the three governing files · **what this tier gave up**, two lines · **the upgrade trigger** · pinned stack and `{{PROJECT_STRUCTURE}}` as one line · **`{{CHECK_COMMAND}}`**, once per story · the project `{{INVARIANTS}}` · commit format. No rationale sentences. The non-bending rules, ambiguity handling, the stop conditions with the project DoD, and "Talking to the user" are in `build-loop` only. | `{{PROJECT}}` `{{PROJECT_ONE_LINER}}` `{{PROJECT_STRUCTURE}}` `{{DESIGN}}` `{{PLAN}}` `{{STATE_FILE}}` `{{STACK_SUMMARY}}` `{{TEST_FRAMEWORK}}` `{{CHECK_COMMAND}}` `{{CHECK_PRECONDITIONS}}` `{{INVARIANTS}}` `{{COMMIT_FORMAT}}` `{{BRANCH}}` `{{GLOSSARY_SECTION}}` · cond: `{{MIGRATION_TOOL}}` `{{MIGRATION_DIR}}` `{{MIGRATION_UP}}` `{{MIGRATION_DOWN}}` `{{FRONTEND_CHECK_COMMAND}}` `{{TOKENS_FILE}}` `{{SCHEMA_SECTION}}` |
-| `STATE_FILE.md.tmpl` | `{{STATE_FILE}}` = **`PROGRESS.md` at the repo root** (not `docs/`). Sections: NEXT ACTION · Standing facts · Session log · **Decisions & deviations (never delete a line)** · Blockers · Story status · Progress (with the ~15-story upgrade trigger in the counts). Written after **every** story. | `{{PROJECT}}` `{{DESIGN}}` `{{PLAN}}` `{{STATE_FILE}}` `{{CHECK_COMMAND}}` `{{CHECK_PRECONDITIONS}}` `{{BRANCH}}` · cond: `{{FRONTEND_CHECK_COMMAND}}` `{{MIGRATION_TOOL}}` `{{MIGRATION_UP}}` `{{MIGRATION_DOWN}}` |
+| `STATE_FILE.md.tmpl` | `{{STATE_FILE}}` = **`PROGRESS.md` at the repo root** (not `docs/`). Sections: NEXT ACTION · Standing facts · Session log · **Decisions & deviations (never delete a line)** · Blockers · Story status · Progress. Written after **every** story. | `{{PROJECT}}` `{{DESIGN}}` `{{PLAN}}` `{{STATE_FILE}}` `{{CHECK_COMMAND}}` `{{CHECK_PRECONDITIONS}}` `{{BRANCH}}` · cond: `{{FRONTEND_CHECK_COMMAND}}` `{{MIGRATION_TOOL}}` `{{MIGRATION_UP}}` `{{MIGRATION_DOWN}}` |
 | `skills/build-loop/SKILL.md.tmpl` | **The one skill.** Read the plan → pick the next story with deps done → read the design slice **+ the deviation ledger** → build → run `{{CHECK_COMMAND}}` → **self-review against the AC, one bullet at a time, with citations** → commit (one story, one commit) → write state → repeat. Plus: reporting to the user and "Talking to the user" (literal copy of the kit's `COMMUNICATION.md` block), the blocker protocol (**which pushes the ask via `{{NOTIFY}}`; the builder has `Bash`**), the single stop signal with the project DoD, the upgrade trigger, and eight non-bending rules. | `{{PROJECT}}` `{{DESIGN}}` `{{PLAN}}` `{{STATE_FILE}}` `{{CHECK_COMMAND}}` `{{CHECK_PRECONDITIONS}}` `{{TEST_FRAMEWORK}}` `{{COMMIT_FORMAT}}` `{{INVARIANTS}}` (via CLAUDE.md) `{{GLOSSARY_SECTION}}` `{{DOD_SECTION}}` `{{NOTIFY}}` · cond: `{{FRONTEND_CHECK_COMMAND}}` `{{MIGRATION_TOOL}}` `{{MIGRATION_UP}}` `{{MIGRATION_DOWN}}` `{{SCHEMA_SECTION}}` |
 
 **No agents.** No `agents/` directory. The builder *is* the session.
 
-**No parallelism, and this one is structural rather than a trade.** The `orchestrated` tier runs up to `{{MAX_PARALLEL}}` unit agents concurrently on disjoint file trees. This tier has **one** agent working one story at a time — there is nothing here to run alongside anything. Serial is not a caution being exercised; it is what one loop means. **Do not "enable parallelism" at this tier.** If the build is big enough that concurrency would pay, that is the ~15-story upgrade trigger firing: regenerate at `orchestrated`, which has parallel unit agents.
+**No parallelism.** One agent handles stories in order. Reconsider orchestration when independent work streams require coordination.
 
 **No gates.** No `regression-run`, no `code-review`, no `docs-sync`, no migration/contract/token gates, no epic or phase boundaries, no fix-stories.
 
@@ -50,7 +50,7 @@ The `build-loop` skill says this in its own voice, in its second section, becaus
 
 ### The upgrade trigger (stated in `CLAUDE.md` as a standing fact; `build-loop` and `STATE_FILE.md` act on it)
 
-**If the build passes ~15 stories, or you catch yourself wanting a gate, or the ledger has grown enough that you no longer trust the design — the tier was wrong. Regenerate at `orchestrated`. Do not hand-bolt a gate on.**
+**Upgrade trigger.** Recommend orchestration if a required control needs a separate reviewer, a specialized gate or coordinated work streams.
 
 **A small harness silently carrying a large build is the characteristic failure mode of this tier.** It does not break loudly. It keeps saying "done", story after story, while nobody but the author has looked at anything.
 

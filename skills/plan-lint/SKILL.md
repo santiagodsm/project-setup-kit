@@ -61,12 +61,12 @@ These cannot be demonstrated, so their acceptance criteria are always structural
 
 ### 6. Sizing — MAJOR
 - Any `L` not marked `L(split)` with its sub-stories named. An `L` that reaches the orchestrator unsplit will be split badly, in the moment, by an agent with no context.
-- Any `S` whose acceptance criteria clearly imply a week's work. Mis-sizing compounds: the estimate was the basis for the tier, and the tier sized the harness.
+- Any `S` whose acceptance criteria clearly imply a week's work.
 
 ### 7. Tier consistency — MAJOR
-Compare the story count to the tier set in `PRD.md`. Tiers are exactly two — `small` and `orchestrated`; the old standard/full distinction no longer exists.
+Compare the actual acceptance criteria, dependencies and required reviewers with the rationale in PRD.md. Cite any uncovered control and the affected story IDs.
 
-A `small` tier (< ~15 stories) with a 60-story plan means **the harness has already been generated too light**: single-session, inline, no orchestrator, on a build that badly needs one. Conversely, an orchestrated-tier harness on a 12-story plan is ceremony that will get bypassed. Either way, the tier is wrong and it is much cheaper to say so now than after the first session.
+Report a MAJOR if the chosen tier cannot supply a required control, such as independent review for an irreversible migration. A long sequential backlog can stay small. A short sensitive change can require orchestration. Count alone never triggers a mismatch. Unnecessary overhead is advisory.
 
 ### 8. Dispatch units — orchestrated tier only
 Skip this check entirely when `PRD.md` says `<!-- TIER: small -->`.
@@ -120,7 +120,7 @@ Two of these were tempting to call MAJOR, and both are BLOCKERs on purpose:
 - **An uncovered design section** is the one failure **nothing else in the system will ever catch.** It was specified, everyone assumed someone would build it, and nobody did. No test fails. No gate fires. You are the only check.
 - **A layer-shaped story** always passes review — its acceptance criteria are structural ("the tables exist"), so they are trivially true — and it is always where the real work quietly fails to happen.
 
-**Tier mismatch is a MAJOR that sends the chain backwards, not forwards.** It means the harness at step 5 was sized against a wrong estimate: a `small` harness on an orchestrated-sized build has no orchestrator and no join-point review, on exactly the project that most needs them. Report it loudly. `setup-project` re-forges.
+**Tier mismatch** goes back to `setup-project` for confirmation and re-forging. A missing test that fits the current tier goes to backlog FIX mode.
 
 ## Guardrails
 

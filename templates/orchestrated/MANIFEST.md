@@ -4,7 +4,7 @@
 
 This tier implements HARNESS-REDESIGN.md §2: one orchestrator with **full tools** that reads the design contract itself (its core at session start, each brief's cited sections just in time), dispatches **epic-sized units** (not stories) as subagents on disjoint file trees (a lone unit synchronously, a parallel group in the background and in worktrees, collected before the turn ends), runs the full gate and one composite review at **join points**, and rules on escalations with citations. It replaces the retired per-story `standard`/`full` lifecycle (scoper → implementer → reviewer per story), whose context re-establishment cost was the defect: same product, the unit-shaped build finished in ~19 dispatches while the story-shaped one paid the toll 3–7 times per story and stalled.
 
-**Sizing (KD-002): for ~15+ story builds.** Below that, use `small` — one inline builder, no subagents; orchestration overhead at that size costs more than it returns. There is no upper tier above this one.
+**Sizing (KD-002).** Independent review, specialized gates or coordinated work across separate components is required.
 
 ---
 

@@ -80,8 +80,8 @@ All twelve sections appear on every project. **What changes is how deep each goe
 
 | Build | Depth |
 |---|---|
-| **Small** (< ~15 stories) | Entities + DDL + endpoints + invariants + the states of each screen. ADRs only for decisions that are **expensive to reverse**. Skip the elaboration; keep the artifacts. Target: the doc a competent engineer needs, and not one line more. |
-| **Orchestrated** (~15+ stories) | Add state machines, permission rules, conflict resolution, numeric NFR targets; on multi-month builds also §7 cross-cutting depth, §9 infrastructure, §12 gates elaborated. This doc is what lets parallel unit agents work without colliding on meaning — the glossary, numbered invariants, and named fixtures are what make short briefs possible. Density here is bought back many times over during the build. |
+| **Small** | Entities + DDL + endpoints + invariants + the states of each screen. ADRs only for decisions that are **expensive to reverse**. Skip the elaboration; keep the artifacts. Target: the doc a competent engineer needs, and not one line more. |
+| **Orchestrated** | Add state machines, permission rules, conflict resolution, numeric NFR targets; on multi-month builds also §7 cross-cutting depth, §9 infrastructure, §12 gates elaborated. This doc is what lets parallel unit agents work without colliding on meaning — the glossary, numbered invariants, and named fixtures are what make short briefs possible. Density here is bought back many times over during the build. |
 
 **The artifacts never scale away.** A small project still gets literal DDL and literal contracts — those are what make a section citable, and citability is the entire point. What scales is prose, rationale, and ADR count.
 

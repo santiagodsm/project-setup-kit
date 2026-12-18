@@ -41,7 +41,7 @@ The copying, filling and checking is a script, `scripts/forge.sh` under the kit 
 
 1. **Read `<kit root>/templates/PLACEHOLDERS.md`.** It is the resolution contract: every key, where its value comes from, and the `HARNESS_VALUES.json` schema.
 2. **Read the tier** from `PRD.md`'s `<!-- TIER -->` marker. Not the prose. The marker. It is `small` or `orchestrated`, nothing else. If you find `standard` or `full`, stop: the marker predates the two-tier model and `setup-project` must re-tier before you run.
-3. **Read the gate manifest** in `STACK.md`. Every row is `yes` or `no`. Any other value means a stale manifest: stop and say so in your return (`setup-project` re-runs `stack-decide` in RE-TIER mode). The `yes` rows for this tier are the `gates` list.
+3. **Read the gate manifest** in `STACK.md`. Every row is `yes` or `no`. Any other value means a stale manifest: stop and say so in your return (`setup-project` re-runs `stack-decide` in RE-TIER mode). Put only the selected built-in rows in `gates`. Hand-author custom rows in step 7 and document their dispatch path.
 4. **Measure the pre-commit cost** (see "Emit enforcement") to set `PRECOMMIT_TYPECHECK`.
 5. **Write `HARNESS_VALUES.json` at the repo root**: every key `PLACEHOLDERS.md` lists for this tier, from `PRD.md`, `STACK.md`, `DESIGN.md` and the scaffolded repo. Confirm every path with `ls` first. Three values are judgement, not lookup, and each has its own section below: `ORGANISING_PRINCIPLE`, `INVARIANTS` (verbatim from the design), and `DB_PARALLEL_RULE` (one of the three canonical sentences). An empty string is the honest value for a command the stack does not have (`FORMAT_COMMAND`, `FRONTEND_CHECK_COMMAND`, `AUDIT_COMMAND`); the template line that needs it is then dropped.
 6. **Run the script once:**
@@ -66,7 +66,7 @@ The copying, filling and checking is a script, `scripts/forge.sh` under the kit 
     Use the real state-file name. Any other result is a defect in what you emitted: fix it and re-run the line.
 11. **Run `{{CHECK_COMMAND}}` once, at the end,** to prove the forged hooks and files did not break the green build. This is the only check run in this step; `scaffold` already proved green and red.
 
-`setup-project` dispatches `harness-doctor` after you return. Do not run it yourself.
+`setup-project` runs the structural verifier after you return and dispatches `harness-doctor` after seeding. Keep HARNESS_VALUES.json available locally throughout setup.
 
 ## `{{ORGANISING_PRINCIPLE}}` — one sentence that carries the judgement calls
 

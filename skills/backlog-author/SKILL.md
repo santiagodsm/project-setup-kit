@@ -144,7 +144,7 @@ AC:
 | §11.5 recurring | S-09.1 | ✓ (deferrable gap, scheduled) |
 | §7.3 real-time | — | OUT OF SCOPE v1 |
 
-## Dispatch units          ← orchestrated tier only
+## Dispatch units
 | ID | Name | Stories | Owns (file trees) | Deps | Why one unit |
 |---|---|---|---|---|---|
 | U0 | Walking skeleton | S-00.1, S-03.1(thin) | src/... | none | thinnest runnable slice; overlaps S-03.x — skeleton code exists when U3 starts |
@@ -165,7 +165,7 @@ N stories (N S · N M · N L(split)) across N epics. Tier: <tier>.
 - [ ] The dep graph is **acyclic**. Trace it.
 - [ ] Every `L` is marked `L(split)` with sub-stories named.
 - [ ] No story is a layer.
-- [ ] Story count is roughly consistent with the tier. If it isn't, the tier was wrong — say so now, because the harness has already been sized to it.
+- [ ] The tier covers the required review, isolation and integration work. Name any uncovered control.
 - [ ] Orchestrated tier only: every story sits in exactly one unit · U0 is a vertical slice with its "runnable" named concretely · the last unit is integration · parallel units' file trees are disjoint, with a dependency edge wherever they are not.
 
 ## Return (~130 words)

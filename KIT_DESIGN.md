@@ -12,12 +12,12 @@
 The kit emits a bespoke harness per project. It does not ship a parameterized universal harness with a config layer. Rationale: a generic scoper that doesn't know your ORM writes vague briefs; the value of a good scoper is precisely that it knows your stack. Baking the specifics in beats parameterizing them.
 
 **KD-002 — Tiered harness output.**
-`harness-forge` emits one of two tiers, chosen at setup by build size:
+`harness-forge` emits one of two tiers, chosen at setup by verification and coordination needs:
 
 | Tier | Emits | For |
 |---|---|---|
-| **small** | `CLAUDE.md` + plan + a single build loop. No gates, no subagents. | < ~15 stories. Weekend/side projects. |
-| **orchestrated** | `CLAUDE.md` + `orchestrate-build` + `join-review` + manifest gates. Epic-sized dispatch units, the whole check run at joins only. | ~15+ stories. |
+| **small** | `CLAUDE.md` + plan + a single build loop. No gates, no subagents. | One builder can verify the work with executable checks. |
+| **orchestrated** | `CLAUDE.md` + `orchestrate-build` + `join-review` + manifest gates. Epic-sized dispatch units, the whole check run at joins only. | Independent review, specialized gates or coordinated work across separate components is required. |
 
 A tier can be upgraded in place later. Rationale: a heavyweight harness on a small project gets bypassed, and **a bypassed harness is worse than none — it lies about what is being checked.** There is no tier that dispatches per story; KD-019 records why, and the History section at the end of this file records the ladder this replaced.
 
@@ -67,7 +67,7 @@ Every other skill *returns*; the orchestrator records. Multi-writer state is a c
 `stack-decide` numbers from ADR-001 and records its last number. `design-author` continues from there. Two namespaces both starting at ADR-001 means "ADR-003" resolves to two different decisions depending on which file you opened, and both `harness-forge` and the generated `code-review` cite ADRs by number.
 
 **KD-013 — Every *machine* fix loop is capped. Human-gated loops are not.**
-`plan-lint` → `backlog-author`: 3 rounds, then ask the user. After step 5, `harness-doctor` runs once; its BLOCKERs (a narrow class: what would break a build session) get one `harness-forge` re-dispatch and one confirming doctor pass, then the user is asked; its MAJORs and MINORs are fixed in place by `setup-project` when they are one-line edits, never with another dispatch (v0.7: the v0.6 three-round loop spent a whole doctor round on a table row). Step 8's final doctor → `harness-forge`: 3 rounds, then report failure. An uncapped "repeat until clean" loop spins forever on a problem it does not understand, a defect class the kit's own skills forbid in the harnesses they generate.
+Plan lint allows three repair rounds. Step 5 runs the structural verifier with one repair. Step 8 verifies the seeded project and keeps the independent doctor review with a three-round repair limit.
 
 The `BACKLOG BLOCKED` → user → `design-author` AMEND loop is **deliberately uncapped**, and this is not an inconsistency: each iteration requires a human answer, so it cannot spin. The thing being guarded against is an agent retrying against itself, not a person taking three passes to decide what they want.
 
@@ -234,7 +234,7 @@ Order is the product. Each step is an input to the next; running them out of ord
 | 2 | `stack-decide` | `STACK.md` (ADRs, check command, gate manifest) | manifest emitted | — |
 | 3 | `design-author` | `DESIGN.md` (§1–§12) + `<!-- GATE -->` | `BACKLOG CLEAR` | → user → `design-author` **AMEND** → recheck |
 | 4 | `scaffold` | The repo + the check command | green from cold **and** red when broken | re-dispatch (3 rounds), then ask the user |
-| 5 | `harness-forge` (runs `scripts/forge.sh`), then `harness-doctor` once | `CLAUDE.md` + `.claude/**` | zero BLOCKERs | one forge re-dispatch + one re-doctor, then ask the user |
+| 5 | `harness-forge` and `scripts/verify.py` | `CLAUDE.md` + `.claude/**` | exit 0 | one repair and recheck |
 | 6 | `backlog-author` | `PLAN.md` (+ `## Dispatch units` on the orchestrated tier) | refuses unless step 3 is CLEAR | — |
 | 7 | `plan-lint` | `PLAN_LINT.md` | zero BLOCKERs **and zero MAJORs** | → 6 **FIX mode** (3 rounds) · tier mismatch → **1 → 2 (RE-TIER) → 5 → 7** |
 | 8 | seed + `harness-doctor` | first story in the state file | zero BLOCKERs | → **5** with the numbered findings (3 rounds), then fail |
@@ -404,6 +404,6 @@ Replaced in v0.7.0 (audit F17): background dispatch for every unit did not survi
 
 **Delegate worker mechanics to the runtime where possible.** Use native worktrees, completion reports and resume. Do not infer a dead worker from file timestamps. For a first [dynamic workflow](https://code.claude.com/docs/en/workflows) experiment, run independent read-only reviews of a fixed commit and aggregate their findings. Avoid layering custom retries over workflow retries. Restarted attempts may inherit earlier edits.
 
-**Test the cost of setup before expanding it.** The v0.7 Dues report measured 60 minutes of setup and 29 minutes for the first unit plus review. It did not compare against current Claude Code alone. The 15-story split is a heuristic. Independent work, shared state and the cost of mistakes matter more than the count.
+**Test the cost of setup before expanding it.** The v0.7 Dues report measured 60 minutes of setup and 29 minutes for the first unit plus review. It did not compare against current Claude Code alone. Version 0.8 retires the 15-story split. Independent work, shared state and the cost of mistakes matter more than the count.
 
 For the next comparison, use identical owner briefs, model, permissions and hidden acceptance tests for a small app and a multi-unit build. Run each three ways, with native Claude Code alone, the small loop and full orchestration. Repeat each run three times. Include an interrupted worker and a deliberately broken business rule. Compare end-to-end acceptance, missed defects, lost work, human interventions, elapsed time and usage. Prefer the simplest approach that passes every critical test and recovers without duplicate writes. Measure setup and build separately.

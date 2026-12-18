@@ -146,6 +146,85 @@ class ForgeTests(unittest.TestCase):
         self.assertIn("run_in_background: false", loop)
         self.assertIn('isolation: "worktree"', loop)
 
+    def project(self, tier="orchestrated", **changes):
+        self.forge(tier, **changes)
+        (self.target / "HARNESS_VALUES.json").write_bytes((self.root / "values.json").read_bytes())
+        (self.target / "PRD.md").write_text(f"<!-- TIER: {tier} -->\n")
+        rows = ["## Gate manifest", f"Tier: {tier}", "| Gate | small | orchestrated | Stack condition |",
+                "|---|---|---|---|"]
+        for gate in sorted((ROOT / "templates/gates").iterdir()):
+            value = "yes" if gate.name == "db-migration-review" else "no"
+            rows.append(f"| {gate.name} | **no** | {value} | fixture |")
+        (self.target / "STACK.md").write_text("\n".join(rows))
+
+    def verify(self, error=None, final=False):
+        args = [sys.executable, "-I", ROOT / "scripts/verify.py", self.target]
+        result = subprocess.run(args + (["--final"] if final else []), capture_output=True, text=True)
+        self.assertEqual(result.returncode, int(error is not None), result.stderr)
+        if error:
+            self.assertIn(error, result.stderr)
+
+    def test_preplan_and_final(self):
+        for tier in ("small", "orchestrated"):
+            with self.subTest(tier=tier):
+                self.target = self.root / tier
+                self.project(tier, FORMAT_COMMAND="")
+                self.verify()
+                self.verify("PLAN.md", final=True)
+                plan = self.target / "PLAN.md"
+                plan.write_text("# Backlog\n### S-00.1 First story\n")
+                progress = self.target / "PROGRESS.md"
+                state = progress.read_text()
+                if tier == "orchestrated":
+                    self.verify("Dispatch units", final=True)
+                    plan.write_text("# Backlog\n## Dispatch units\n| U0 | Skeleton |\n")
+                    self.verify("seed U0", final=True)
+                    progress.write_text(state.replace("U<N>", "U0"))
+                else:
+                    self.verify("planned story", final=True)
+                    progress.write_text(state.replace("<STORY-ID>", "S-00.1"))
+                self.verify(final=True)
+
+    def test_stale_manifest(self):
+        self.project()
+        path = self.target / "STACK.md"
+        stack = path.read_text()
+        for old, new, error in [("Tier: orchestrated", "Tier: small", "tier disagrees"),
+                                ("yes", "no", "gate selection"),
+                                ("yes", "yes/no", "invalid or duplicate"),
+                                ("mcp-scan", "other-scan", "missing gates")]:
+            with self.subTest(error=error):
+                path.write_text(stack.replace(old, new))
+                self.verify(error)
+
+    def test_broken_hooks(self):
+        self.project()
+        hook = self.target / ".claude/hooks/guard-bash.sh"
+        hook.chmod(0o644)
+        self.verify("not executable")
+        hook.chmod(0o755)
+        hook.write_text("#!/bin/sh\nif then")
+        self.verify("shell syntax")
+        hook.write_text("#!/bin/sh\nexit 0")
+        settings = self.target / ".claude/settings.json"
+        settings.write_text(settings.read_text().replace("guard-bash", "wrong-script"))
+        self.verify("miswired")
+
+    def test_missing_and_stale_skills(self):
+        self.project()
+        gate = self.target / ".claude/skills/db-migration-review/SKILL.md"
+        extra = self.target / ".claude/skills/build-loop/SKILL.md"
+        extra.parent.mkdir()
+        gate.rename(extra)
+        self.verify("unexpected skills")
+        extra.unlink()
+        self.verify("db-migration-review")
+
+    def test_tier_policy(self):
+        for base in ("skills", "templates"):
+            for path in (ROOT / base).rglob("*.md*"):
+                self.assertNotRegex(path.read_text(), r"\b15\+?[- ]stor(?:y|ies)", str(path))
+
 
 if __name__ == "__main__":
     unittest.main()

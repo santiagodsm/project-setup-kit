@@ -41,15 +41,15 @@ Each step is an input to the next. Run them out of order and you get a backlog w
 | 2 | `stack-decide` | `STACK.md` | Check command named. Gate manifest emitted. | — |
 | 3 | `design-author` (ask pass here, write pass dispatched) | `DESIGN.md` | Line 1 reads `<!-- GATE: BACKLOG CLEAR -->` | **BLOCKED** → ask the user → re-dispatch `design-author` in **AMEND mode** → recheck |
 | 4 | `scaffold` | The repo | **Check command green from cold, AND red when broken.** Both verified by running them. | Re-dispatch with the specific failure. **3 rounds max**, then stop and ask the user — a toolchain that won't come up green in three tries needs a human, not a fourth agent. |
-| 5 | `harness-forge`, then `harness-doctor` once | `CLAUDE.md` + `.claude/**`, `HARNESS_DOCTOR.md` | **Zero BLOCKERs** | See "Step 5: one doctor pass" |
+| 5 | `harness-forge` then `scripts/verify.py` | Generated harness | Validator exits 0 | One repair and recheck, then stop |
 | 6 | `backlog-author` | `PLAN.md` (+ `## Dispatch units` on the orchestrated tier) | — | Refuses if step 3's gate is not CLEAR |
 | 7 | `plan-lint` | `PLAN_LINT.md` | **Zero BLOCKERs and zero MAJORs** | → re-dispatch `backlog-author` in **FIX mode** with the numbered findings → re-lint. **3 rounds max**, then stop and ask the user. |
 | 8 | **Seed + final doctor** | The harness's first story | Zero BLOCKERs | → re-dispatch `harness-forge` with the numbered findings → re-doctor. **3 rounds max**, then report failure. |
 
 **Step 8 is not a repeat of step 5.** At step 5 there was no `PLAN.md`, so `harness-forge` emitted the build state file as a stub pointing at nothing. Now the plan exists and has been linted. Step 8:
 
-1. **Seed the state file** with the first real work — on `small`, the first eligible story; on `orchestrated`, dispatch unit **U0** (the walking skeleton) — so the generated harness boots pointing at it.
-2. Run `harness-doctor` once more over the **finished** repo — harness plus plan plus seeded state. This is the only pass that sees the whole thing assembled.
+1. **Seed the state file** under `## NEXT ACTION` with a literal story ID such as `S-00.1` matching a PLAN.md heading, or `U0` matching the dispatch table. Replace the template stub with the first real work — on `small`, the first eligible story; on `orchestrated`, dispatch unit **U0** (the walking skeleton) — so the generated harness boots pointing at it.
+2. Run the final structural check below, then `harness-doctor` over the **finished** repo — harness plus plan plus seeded state. This is the only pass that sees the whole thing assembled.
 
 ## Loop-backs (the chain is not a straight line)
 
@@ -57,22 +57,23 @@ Three steps can send you backwards. Each is capped — an uncapped fix loop will
 
 - **3 → user → 3 (AMEND).** Blocking questions get answered, `design-author` folds them in and recomputes the banner. No cap; it's gated on a human.
 - **7 → 6 → 7.** Lint findings go back to the author. **Max 3 rounds**, then stop and ask the user — three failed attempts at testable acceptance criteria means the design underneath is unclear, not the plan.
-- **7 → 5 (tier mismatch).** `plan-lint` compares the real story count to the tier. If they disagree, the harness at step 5 was sized against a wrong estimate — and a `small` harness on a heavy build has no orchestrator, no join review and no gates, on exactly the project that most needs them.
+- **7 → 5 (tier mismatch).** Only re-tier for a documented gap in verification or coordination. Story count is informational.
 
   **This loop-back has FOUR steps. Skip either of the first two and it is a no-op that looks like a fix:**
   1. **Rewrite the `<!-- TIER: x -->` marker in `PRD.md`.** Confirm the new tier with the user first — it was their call. `harness-forge` reads the tier from that marker and nowhere else.
   2. **Re-dispatch `stack-decide` in RE-TIER mode** to rebuild the gate manifest. This is the one everybody misses. **The manifest rows are tier-conditioned at write time** — on a `small` tier `stack-decide` wrote `no` against every gate. If you re-forge without rebuilding it, `harness-forge` reads "only the gates in the manifest," finds none, and emits a gateless "orchestrated" harness. Then `harness-doctor` compares that harness *against the same stale manifest*, finds them consistent, and reports **CLEAN**. You end up with three independent checks all confirming a harness that has no gates at all.
-  3. Re-dispatch `harness-forge`.
+  3. Archive the obsolete tier skills and unseeded state stub outside active paths. Preserve real progress and custom work. If real progress exists, use the migration procedure. Re-dispatch `harness-forge`, then have `backlog-author` add the dispatch units for the orchestrated tier before linting.
   4. **Re-run step 7 (`plan-lint`), then step 8.** The tier-mismatch finding is still open in `PLAN_LINT.md` and nothing else will ever clear it — `backlog-author`'s FIX mode only edits `PLAN.md`, and the tier was never the plan's fault.
 
   Do not carry on with the wrong harness to save time. You pay it back as a gate that was never there.
 
-## Step 5: one doctor pass
+## Structural checks at steps 5 and 8
 
-After `harness-forge` returns, dispatch `harness-doctor` **once**. Then, by severity:
+Set KIT to the resolved kit root. From the target repository run these in the main session, recording the exit status and output in SETUP_PROGRESS.md.
 
-- **BLOCKERs** (the doctor's narrow class: a build session would break): re-dispatch `harness-forge` **once** with the numbered BLOCKER lines, then dispatch `harness-doctor` once more to confirm. Still a BLOCKER: stop and ask the user. That is at most two doctor passes before step 6.
-- **MAJORs and MINORs:** already recorded in `HARNESS_DOCTOR.md`. Each one the doctor marked `(one-line)` you fix yourself with `Edit`, now, and note it in `SETUP_PROGRESS.md` → Notes. The rest stay in `HARNESS_DOCTOR.md` for the user; list them in the final summary. **No further doctor dispatch** for them: step 8 audits the whole repo again anyway.
+- After forge, including after a tier change, run `python3 -I "$KIT/scripts/verify.py" .`. On failure route the exact error to the owner of the faulty input or generated file. Allow one repair and rerun. Stop on a second failure. Do not dispatch a model reviewer at this step.
+- After seeding, run `python3 -I "$KIT/scripts/verify.py" . --final` before each final doctor pass. A failed check blocks completion and counts toward the step 8 repair limit. Route plan findings to backlog-author and re-lint. Fix seed errors yourself. Send generator findings to harness-forge.
+- Give the final reviewer the successful output. It still checks the actual product commands, evidence for acceptance criteria, ownership, runtime permissions and reachability of every required gate. Report remaining MAJORs and MINORs in the summary.
 
 ## Step-8 findings: who fixes what
 
@@ -90,7 +91,7 @@ It must be **green from a cold clean clone** and **red when the code is broken**
 
 A check command that only passes when a human remembers to export a variable will be hit by an agent that cannot ask anyone. It will reason "this failure is environmental and unrelated to my change" and pass the story. That reasoning is locally sensible and globally fatal, and it happens *every* time. A check command that cannot fail is worse still: everything passes forever and you trust it.
 
-**After steps 5 and 7 — zero BLOCKERs.**
+**Steps 5 and 8 require successful structural checks. Step 7 requires clean lint. Step 8 requires zero doctor BLOCKERs.**
 A generated harness with a missing tool grant or an unreachable gate fails on its first real story, and the failure looks like a build problem rather than a harness problem. That is the expensive kind: you debug the wrong thing.
 
 ## How each step runs: the interview here, everything else dispatched
@@ -102,7 +103,7 @@ A generated harness with a missing tool grant or an unreachable gate fails on it
 | 3 `design-author`, **ask pass** | **main session** | invoke the skill with `Skill`, mode ASK |
 | 3 `design-author`, **write pass** | dispatched | one `general-purpose` subagent, mode WRITE |
 | 3 `design-author`, AMEND | dispatched | as before, with the user's answers inline |
-| 4 to 8 | dispatched | one `general-purpose` subagent each, told to invoke the skill by name and follow it in full |
+| 4 to 8 | skills dispatched, structural checks and state seeding in main | one `general-purpose` subagent each, told to invoke the skill by name and follow it in full |
 
 **Why the split.** Claude Code removes `AskUserQuestion` from every subagent, so a dispatched step can never ask the user anything; it guesses or marks a gap BLOCKING instead. The three steps whose job is asking therefore run here, in the only session that can ask. Every other step is dispatched for **context flatness**: it starts clean, reads its inputs from disk, returns a capped summary, and none of its file reads enter your context. Dispatch is not a tool restriction. A skill's `allowed-tools` pre-approves tools and restricts nothing; where a skill must not use a tool, its frontmatter says so with `disallowed-tools`.
 
@@ -198,4 +199,4 @@ Then stop. The build is not your job, and the project no longer needs this kit.
 - **Do not skip a step because it seems obvious.** The step you skip is the one whose absence is silent.
 - **Do not answer a reserved question on the user's behalf.** Ever. They will not notice until it is load-bearing.
 - **Do not proceed past a hard gate to be helpful.** A blocked chain that asks one question is working correctly. That is the whole design.
-- **Do not let the tier drift.** If the plan comes in at four times the estimate, the harness was sized wrong. Say so and re-forge — do not quietly carry on with a light harness on a heavy build.
+- **Check the tier against the work.** Escalate a missing control with evidence from the plan. Never re-forge on count alone.

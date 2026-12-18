@@ -18,7 +18,7 @@ That's it. It runs the chain and asks you things.
 | 2 | `stack-decide` | `STACK.md` — locked stack (ADRs), the check command, **the gate manifest** |
 | 3 | `design-author` | `DESIGN.md` — fixed §1–§12, literal DDL and contracts, locked ADRs, **the register of what's not specified** |
 | 4 | `scaffold` | The repo — dirs, CI, containers, and a check command that's green from cold and red when broken |
-| 5 | `harness-forge` | `CLAUDE.md` + `.claude/skills/**` + hooks, **generated for this stack** by `scripts/forge.sh` from the values the skill writes; then one `harness-doctor` pass |
+| 5 | `harness-forge` | `CLAUDE.md` + `.claude/skills/**` + hooks, **generated for this stack** by `scripts/forge.sh` from the values the skill writes; then `scripts/verify.py` checks the generated files |
 | 6 | `backlog-author` | `PLAN.md` — epics, stories, deps, **testable** acceptance criteria |
 | 7 | `plan-lint` | Audits the plan: dep cycles, untestable AC, uncovered design sections |
 | 8 | seed + `harness-doctor` | Seeds the harness's first story, then audits the assembled repo: tool grants, artifact ownership, dispatch paths, return contracts |
@@ -51,12 +51,12 @@ Two units run together when four things hold: **no dependency edge · disjoint o
 
 ## Proportionality
 
-The harness is sized to the build. Ceremony you don't need gets bypassed, and a bypassed harness is worse than none.
+Choose by verification and coordination needs. A six-story payment system may need independent review. A thirty-story collection of isolated formatting changes can stay with one builder.
 
-| Tier | | Harness |
+| Tier | Choose when | Harness |
 |---|---|---|
-| **small** | < ~15 stories | One build loop. No gates, no subagents. |
-| **orchestrated** | ~15+ | One orchestrator that reads the whole design contract and dispatches epic-sized units — walking skeleton first, full gates and composite review at join points, stack gates where the manifest says so. |
+| **small** | One builder can verify the work with executable checks. | One build loop. No gates, no subagents. |
+| **orchestrated** | Independent review, specialized gates or coordinated work across separate components is required. | One orchestrator that reads the whole design contract and dispatches epic-sized units — walking skeleton first, full gates and composite review at join points, stack gates where the manifest says so. |
 
 Why not per-story dispatch? Measured head-to-head on the same product, a per-story harness
 (3–7 subagent dispatches per story, full suite per story) finished 8 of 62 stories in the time an
@@ -68,7 +68,7 @@ carry the full argument.
 
 ## Why `harness-doctor` is mandatory
 
-The generated harness is a multi-agent system made of prose files. **Nothing type-checks it.** A skill can demand a tool its agent was never granted, write a file nobody reads, or contradict `CLAUDE.md` outright — and it all looks fine until the build quietly stops verifying itself.
+The setup verifier checks the tier, gate selection, generated skills and hook wiring before planning. The final reviewer checks the assembled project for contradictions the script cannot detect. A skill can demand a tool its agent was never granted, write a file nobody reads, or contradict `CLAUDE.md` outright — and it all looks fine until the build quietly stops verifying itself.
 
 Hand-written harnesses routinely carry several load-bearing contradictions. Generated ones start worse. So setup does not complete with an open BLOCKER.
 
@@ -119,7 +119,9 @@ Not a style preference. A question that can't be answered in four seconds gets n
 Run `python3 -B tests/test_forge.py -v` from the kit root with Git, Bash and Python 3.
 The suite generates disposable projects for both tiers, exercises the write and commit
 hooks, and checks rejection of invalid inputs. It checks the text of recovery instructions.
-Only a live Claude Code build can test how an agent follows them.
+To check a generated project during setup, run `python3 -I scripts/verify.py /path/to/project` from the kit root. Add `--final` after seeding the plan. This requires the local HARNESS_VALUES.json and the v0.8 STACK.md table. Existing projects keep their current harness.
+
+The suite verifies generated instructions offline. Measuring actual agent behavior requires a live Claude Code build.
 
 ## Design notes
 

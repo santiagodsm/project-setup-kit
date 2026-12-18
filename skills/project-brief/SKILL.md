@@ -42,7 +42,7 @@ You are here to prevent these specifically. Each one is silent — the doc looks
 1. **The daily loop is abstract.** "Users manage their tasks." That sentence permits ten thousand different products. Push until you have a concrete, *timed* narrative: someone stands somewhere, opens the app, and does what, in how many seconds?
 2. **No non-goals.** A PRD with no explicit non-goals has infinite scope, and every downstream agent will helpfully expand it. **Non-goals are the highest-value lines in the document.** Get at least four.
 3. **Success is undefined.** "It should be good." Ask what *wrong* looks like. People find it far easier to describe the failure they fear than the success they want, and the answer is more useful.
-4. **Constraints are missing.** Solo dev or a team? Three weeks or six months? This single answer sets the build tier, which determines the design's depth and the harness's weight. Not asking is not neutral — it defaults to heavy, and a heavy harness on a small project gets bypassed.
+4. **Constraints are missing.** Identify the cost of mistakes, required reviews, and whether multiple people or components need coordination.
 5. **Undecided things get decided by accident.** The user says "I dunno, whatever's normal" and you write down a choice. Now it's in the PRD, and three agents downstream treat it as a requirement. **What they haven't decided must be recorded as undecided.**
 
 ## Procedure
@@ -62,7 +62,7 @@ Cover, in roughly this order:
 | **The moment of value** | The single thing that, if it works, makes the product worth having. There is usually exactly one. |
 | **What "wrong" looks like** | The failure they fear. "It's occasionally wrong about money" is worth more than any success metric. |
 | **Non-goals** | At least four. Push: "so it *won't* do X?" Get them on record. |
-| **Constraints** | Solo or team. Weeks or months. Platform. Anything already fixed. **This sets the build tier.** |
+| **Constraints** | People, timeline, platform, consequences of errors, required verification and independent work streams. |
 | **Undecided** | "What have you deliberately not decided?" Then, harder: "what did you just answer that you're actually not sure about?" |
 
 **3. Push back once.** If the scope is obviously bigger than the stated timeline, say so plainly, with the specific thing you'd cut. You are a thinking partner, not a stenographer. Say it once, take their answer, and move on — do not nag.
@@ -83,12 +83,14 @@ Capture the sharpened nouns as a **draft domain language** in the PRD (below). Y
 
 From the constraints, propose a tier and get agreement. Everything downstream keys off it.
 
-| Tier | Roughly | Consequence |
+| Tier | Choose when | Consequence |
 |---|---|---|
-| **small** | < ~15 stories, days to ~3 weeks | Lean design doc, single build loop, no gates, no subagents |
-| **orchestrated** | ~15+ stories | An orchestrator that reads the whole design and dispatches epic-sized units; walking skeleton first; full gates and composite review at join points |
+| **small** | One builder can verify the work with executable checks. | Lean design doc, single build loop, no gates, no subagents |
+| **orchestrated** | Independent review, specialized gates or coordinated work across separate components is required. | An orchestrator that reads the whole design and dispatches epic-sized units; walking skeleton first; full gates and composite review at join points |
 
-**Estimate stories out loud** before proposing the tier, so the user can push back on the estimate rather than on a label. Under-tiering means missing gates you'll need. Over-tiering means ceremony you'll bypass — **and a bypassed harness is worse than none, because it lies about what is being checked.**
+Default to `small` when one person can build and verify the whole change. Choose `orchestrated` when an error could cause irreversible loss, expose sensitive data, or change financial balances without independent verification. Also choose it for required cross-component reviews or genuinely independent work streams that warrant coordination. Parallel writes still require isolation. A shared database may force serial execution even with independent review.
+
+Record the concrete failure to prevent, who verifies it and how, and any independent work streams. Estimate stories for planning only. Never change tier solely because the count changes.
 
 **Write the tier as a machine-readable marker in `PRD.md`**, on its own line:
 
@@ -96,7 +98,7 @@ From the constraints, propose a tier and get agreement. Everything downstream ke
 <!-- TIER: small -->
 ```
 
-Five separate skills read this: `design-author` scales the design's depth by it, `stack-decide` rebuilds the gate manifest against it on a re-tier, `harness-forge` sizes the harness by it, `plan-lint` checks the story count against it, and `setup-project` records it. A tier buried in a prose sentence ("small build, call it 3 weeks") is a tier none of them will find, and they will each silently default — to different things.
+Five separate skills read this: `design-author` scales the design's depth by it, `stack-decide` rebuilds the gate manifest against it on a re-tier, `harness-forge` sizes the harness by it, `plan-lint` checks the required controls against it, and `setup-project` records it. A tier buried in a prose sentence ("small build, call it 3 weeks") is a tier none of them will find, and they will each silently default — to different things.
 
 ## Output — `PRD.md`
 
@@ -135,7 +137,7 @@ Team size · timeline · platform · anything already fixed.
 ## Build tier
 <!-- TIER: small -->
 **Tier: small** — estimated ~12 stories.
-Rationale: <why this tier>.
+Rationale: <failure to prevent, verification method and owner, coordination needs>.
 
 ## Deliberately undecided
 Things the user has NOT decided, and does not want decided for them.
@@ -150,7 +152,7 @@ Route every undecided item to `OPEN_QUESTIONS.md` as `OQ-NNN`, marked **RESERVED
 - [ ] At least four explicit non-goals.
 - [ ] Every overloaded noun was grilled to a single concept; the draft domain language records the chosen word and the rejected synonyms.
 - [ ] "What wrong looks like" is answered.
-- [ ] Build tier set, with a story estimate the user agreed to.
+- [ ] Build tier set, with agreed verification and ownership rationale.
 - [ ] Everything the user waved off is in `OPEN_QUESTIONS.md`, not silently resolved in the PRD.
 - [ ] Reread the PRD as a stranger. Anywhere you'd have to guess, you did not ask enough.
 

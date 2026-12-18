@@ -16,7 +16,7 @@ You are building **{{PROJECT}}**. {{PROJECT_ONE_LINER}}
 ## What this tier gave up
 - **No independent reviewer.** You judge your own work, so every acceptance criterion gets a cited `file:line` and a test.
 - **Nothing folds deviations back into `{{DESIGN}}`.** The deviation ledger in `{{STATE_FILE}}` is the only record; never delete a line.
-- **Upgrade trigger:** past ~15 stories, the first time you want a gate, or once the ledger has outgrown your trust in the design, say so and recommend regenerating the harness at `orchestrated`. Never hand-bolt a gate onto this one.
+- **Upgrade trigger:** recommend `orchestrated` when a required control needs an independent reviewer, a specialized gate or coordinated work streams.
 
 ## Pinned stack (do not substitute)
 {{STACK_SUMMARY}} · tests: {{TEST_FRAMEWORK}}{{#IF MIGRATION_TOOL}} · migrations: {{MIGRATION_TOOL}} in `{{MIGRATION_DIR}}`{{/IF}}. Code: {{PROJECT_STRUCTURE}}. Adding anything outside this list needs a recorded decision in `{{STATE_FILE}}`.
